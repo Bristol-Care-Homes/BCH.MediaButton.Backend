@@ -159,19 +159,28 @@ Ports are allocated one per device, from 2222 up.
 | Port | Device |
 |------|--------|
 | 2222 | `fieldhouse-nursecall` — Field House nurse-call Pi (identified 2026-12-04) |
-| 2223 | unrecorded |
+| 2223 | `beechhouse-nursecall` — Beech House nurse-call Pi (identified 2026-12-04) |
 | 2224 | Brian's Pi (`ssh brianpi`) |
 | 2225 | `raspberrypi` — a nurse-call Pi configured for Glebe, log stopped 2026-10-16 (a spare?) |
 | 2226 | `raspberrypi` — not a nurse-call Pi; unidentified |
 | 2227 | `raspberrypi` — dev Pi, 192.168.0.132 (added 2026-09-11) |
 | 2228 | reserved: Quarry media button (example below) |
-| 2230 | `beechpi` — Beech House nurse-call Pi (tunnel down on 2026-12-04) |
+| 2230 | `beechpi` in the ssh config — nothing connected on 2026-12-04; Beech's nurse-call Pi is on 2223 |
 | 2231 | `glebehouse-nursecall` — Glebe nurse-call Pi |
 | 2232 | `glebe-nursing-dash` |
 | 2233 | `glebe-orchard-dash` |
 | 2234 | `glebe-manager-dash` |
 | 2235 | `glebe-kitchen-dash` |
-| 2236 | Quarry House nurse-call Pi (nursecall-tablet `pi/setup-reverse-tunnel.sh`, 2026-12-04) |
+| 2236 | `quarryhouse-nursecall` — Quarry House nurse-call Pi |
+| 2237 | unidentified — appeared 2026-12-04 once Quarry's new line was allowed (the Quarry manager dash?) |
+
+On 2026-12-04, 2227 answered with a different host key from the dev Pi above:
+two devices may be configured for the same port. Whichever connects second gets
+"remote port forwarding failed" and retries for ever.
+
+**A home's new broadband line must be added to the VM NSG's `Allow-SSH` rule**
+(FinGroup) or every tunnel from that home is refused — Quarry's and Beech's were,
+from 3/Dec/2026 until 4/Dec.
 
 Add a row whenever you set up a device. This table is the only record of
 which port is which: `netstat` shows a port is taken but not what is on the
