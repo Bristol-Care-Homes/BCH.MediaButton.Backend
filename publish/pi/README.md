@@ -158,12 +158,20 @@ Ports are allocated one per device, from 2222 up.
 
 | Port | Device |
 |------|--------|
-| 2222 | unrecorded |
+| 2222 | `fieldhouse-nursecall` — Field House nurse-call Pi (identified 2026-12-04) |
 | 2223 | unrecorded |
 | 2224 | Brian's Pi (`ssh brianpi`) |
-| 2225 | unrecorded |
-| 2226 | unrecorded |
+| 2225 | `raspberrypi` — a nurse-call Pi configured for Glebe, log stopped 2026-10-16 (a spare?) |
+| 2226 | `raspberrypi` — not a nurse-call Pi; unidentified |
 | 2227 | `raspberrypi` — dev Pi, 192.168.0.132 (added 2026-09-11) |
+| 2228 | reserved: Quarry media button (example below) |
+| 2230 | `beechpi` — Beech House nurse-call Pi (tunnel down on 2026-12-04) |
+| 2231 | `glebehouse-nursecall` — Glebe nurse-call Pi |
+| 2232 | `glebe-nursing-dash` |
+| 2233 | `glebe-orchard-dash` |
+| 2234 | `glebe-manager-dash` |
+| 2235 | `glebe-kitchen-dash` |
+| 2236 | Quarry House nurse-call Pi (nursecall-tablet `pi/setup-reverse-tunnel.sh`, 2026-12-04) |
 
 Add a row whenever you set up a device. This table is the only record of
 which port is which: `netstat` shows a port is taken but not what is on the
