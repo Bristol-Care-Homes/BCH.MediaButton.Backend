@@ -168,6 +168,15 @@ git config, for github.com only.
   ```
 
   (and copy `git-credential-backend.sh` over first if the checkout predates it).
+  Or run the one-off script the portal serves, which does that and also makes
+  a failed update non-fatal on a device whose unit predates the sync step:
+
+  ```bash
+  curl -sSL https://mediabutton.azurewebsites.net/pi-private-fix.sh | sudo bash
+  ```
+
+  It restarts nothing. Raspberry Pi Connect's remote shell reaches devices
+  that have no tunnel.
 - To check a device: `git -C /opt/media-button ls-remote origin main`.
 - New devices are installed from the portal's command, which serves
   `install.sh` itself. The `raw.githubusercontent.com` one-liner at the top of
@@ -189,7 +198,7 @@ Ports are allocated one per device, from 2222 up.
 | 2222 | `fieldhouse-nursecall` — Field House nurse-call Pi (identified 2026-12-04) |
 | 2223 | `beechhouse-nursecall` — Beech House nurse-call Pi (identified 2026-12-04) |
 | 2224 | Brian's Pi (`ssh brianpi`) |
-| 2225 | `raspberrypi` — a nurse-call Pi configured for Glebe, log stopped 2026-10-16 (a spare?) |
+| 2225 | `glebepi` — Glebe media button, Nicholas Belcher (identified 2026-12-05; not a nurse-call Pi) |
 | 2226 | `raspberrypi` — not a nurse-call Pi; unidentified |
 | 2227 | `raspberrypi` — dev Pi, 192.168.0.132 (added 2026-09-11) |
 | 2228 | reserved: Quarry media button (example below) |
