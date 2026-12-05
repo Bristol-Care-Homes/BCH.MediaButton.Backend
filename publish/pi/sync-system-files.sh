@@ -71,6 +71,52 @@ install_offline_dropin() {
 install_offline_dropin
 
 # ---------------------------------------------------------------------------
+# Private-repository login for the self-update
+#
+# Points git, for github.com only, at git-credential-backend.sh, which fetches
+# a read-only token from the backend using this device's key. git consults it
+# only when GitHub demands a login, so nothing changes while the repository is
+# public; once it is private this is the only thing keeping `git fetch` alive.
+#
+# It lives in the checkout's own git config rather than in the unit, so it
+# works from the very next start (no daemon-reload, no drop-in ordering) and
+# covers update.sh and a fetch typed at a console as well.
+#
+# A device must run this once while it can still fetch — i.e. start once while
+# the repository is public — or it is stranded on the code it has.
+#
+# Written as the checkout's owner: as root, git would refuse the repository as
+# someone else's, and would leave a root-owned config behind if it did not.
+# ---------------------------------------------------------------------------
+register_git_credential_helper() {
+  local repo helper want owner have
+  repo="$(cd "$SRC_DIR/../.." 2>/dev/null && pwd)" || return 0
+  helper="$SRC_DIR/git-credential-backend.sh"
+  [[ -d "$repo/.git" && -f "$helper" ]] || return 0
+  command -v git >/dev/null 2>&1 || return 0
+  # "!" makes git run it through the shell, so it does not depend on the
+  # executable bit surviving however the file reached the device.
+  want="!bash '$helper'"
+
+  owner="$(stat -c %U "$repo" 2>/dev/null)" || return 0
+  as_owner() {
+    if [[ "$(id -un)" == "$owner" ]]; then "$@"
+    else runuser -u "$owner" -- "$@"
+    fi
+  }
+
+  have="$(as_owner git -C "$repo" config --local --get-all 'credential.https://github.com.helper' 2>/dev/null)"
+  [[ "$have" == "$want" ]] && return 0
+  if as_owner git -C "$repo" config --local --replace-all 'credential.https://github.com.helper' "$want" 2>/dev/null; then
+    echo "[SYNC] Registered the backend as git's login for github.com"
+  else
+    echo "[SYNC] FAILED to register git's login for github.com (continuing anyway)"
+  fi
+}
+
+register_git_credential_helper
+
+# ---------------------------------------------------------------------------
 # Reverse SSH tunnel
 #
 # The unit cannot be a plain copy: every device forwards a different port, so

@@ -145,6 +145,34 @@ Use the term strings exactly as stored in `playlist_terms`. They must match
 character-for-character, or they register as new terms with no videos and the
 downloader fetches a fresh set.
 
+## Updating from a private repository
+
+The unit runs `git fetch` on every start. With the repository private, GitHub
+asks for a login, and `git-credential-backend.sh` answers: it gives the
+backend this device's key (`GET /api/device/{id}/git-credential`) and gets a
+read-only token back. `sync-system-files.sh` registers it in the checkout's
+git config, for github.com only.
+
+- The backend needs the app setting `GitHub__DeployToken`: a fine-grained
+  token with **read-only Contents on this one repository and nothing else**.
+  Every device receives it. When it expires, every device stops updating
+  (and carries on running the code it has) until the setting is replaced.
+- A device picks the helper up on a start **while it can still fetch**. Any
+  device that did not start between the helper being pushed and the
+  repository going private is stranded on its old code; fix it by hand:
+
+  ```bash
+  cd /opt/media-button
+  git config credential.https://github.com.helper \
+    "!bash '/opt/media-button/publish/pi/git-credential-backend.sh'"
+  ```
+
+  (and copy `git-credential-backend.sh` over first if the checkout predates it).
+- To check a device: `git -C /opt/media-button ls-remote origin main`.
+- New devices are installed from the portal's command, which serves
+  `install.sh` itself. The `raw.githubusercontent.com` one-liner at the top of
+  this file only works while the repository is public.
+
 ## Remote access (reverse SSH tunnel)
 
 Each Pi dials home to the `bch-app` VM and forwards its own port 22, so it

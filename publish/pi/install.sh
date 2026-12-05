@@ -152,28 +152,6 @@ else
   success "FLIRC already installed."
 fi
 
-# ── 3. WiFi adapter driver (TP-Link Archer T2U Plus / RTL8821AU) ──────────────
-# Auto-detect the adapter and install the driver now if it's plugged in.
-# Regardless, install the wifi systemd service so the driver is installed
-# automatically on any future boot where the adapter is present.
-_T2U_USB_ID="2357:0120"
-if lsusb 2>/dev/null | grep -q "$_T2U_USB_ID"; then
-  info "TP-Link Archer T2U Plus detected — installing RTL8821AU driver now..."
-  WIFI_SCRIPT="$( cd "$(dirname "${BASH_SOURCE[0]:-install.sh}")" 2>/dev/null && pwd )/install_wifi_adapter.sh"
-  if [[ -f "$WIFI_SCRIPT" ]]; then
-    bash "$WIFI_SCRIPT"
-  else
-    _wifi_tmp="$(mktemp /tmp/install_wifi_adapter.XXXXXX.sh)"
-    curl -sSL "https://raw.githubusercontent.com/dazzletag/BCH.MediaButton.Backend/$BRANCH/publish/pi/install_wifi_adapter.sh" \
-      -o "$_wifi_tmp"
-    bash "$_wifi_tmp"
-    rm -f "$_wifi_tmp"
-  fi
-  success "RTL8821AU driver installed."
-else
-  info "TP-Link Archer T2U Plus not detected now — driver will be installed automatically on first boot with the adapter plugged in."
-fi
-
 # ── 4. Create app user ────────────────────────────────────────────────────────
 if ! id "$APP_USER" &>/dev/null; then
   info "Creating user '$APP_USER'..."
@@ -189,16 +167,46 @@ fi
 loginctl enable-linger "$APP_USER" 2>/dev/null || true
 
 # ── 4. Clone or update repo ───────────────────────────────────────────────────
+# The repository is private, so git needs a login. This is the same exchange
+# as publish/pi/git-credential-backend.sh (which cannot be used yet: it is in
+# the repository being cloned) — the backend hands this device a read-only
+# token in return for its device key. git only asks when GitHub demands a
+# login, so it is harmless against a public repository.
+export API_BASE DEVICE_ID DEVICE_KEY
+GIT_LOGIN=(-c 'credential.https://github.com.helper=!f() { test "$1" = get || exit 0; curl -fsS --connect-timeout 5 --max-time 15 -H "X-DEVICE-KEY: $DEVICE_KEY" "$API_BASE/api/device/$DEVICE_ID/git-credential" 2>/dev/null | grep -E "^(username|password)="; }; f')
 if [[ -d "$INSTALL_DIR/.git" ]]; then
   info "Repo already present at $INSTALL_DIR — updating to branch '$BRANCH'..."
-  git -C "$INSTALL_DIR" fetch origin "$BRANCH"
+  git "${GIT_LOGIN[@]}" -C "$INSTALL_DIR" fetch origin "$BRANCH"
   git -C "$INSTALL_DIR" reset --hard "origin/$BRANCH"
 else
   info "Cloning repo to $INSTALL_DIR..."
-  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$INSTALL_DIR"
+  git "${GIT_LOGIN[@]}" clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$INSTALL_DIR" \
+    || die "Could not clone $REPO_URL. If the repository is private, check that this device is registered in the portal with this key, and that the backend has GitHub:DeployToken set."
 fi
 chown -R "$APP_USER":"$APP_USER" "$INSTALL_DIR"
 success "Repo ready at $INSTALL_DIR."
+
+# ── 4b. WiFi adapter driver (TP-Link Archer T2U Plus / RTL8821AU) ──────────────
+# Auto-detect the adapter and install the driver now if it's plugged in.
+# Regardless, install the wifi systemd service so the driver is installed
+# automatically on any future boot where the adapter is present.
+_T2U_USB_ID="2357:0120"
+if lsusb 2>/dev/null | grep -q "$_T2U_USB_ID"; then
+  info "TP-Link Archer T2U Plus detected — installing RTL8821AU driver now..."
+  WIFI_SCRIPT="$( cd "$(dirname "${BASH_SOURCE[0]:-install.sh}")" 2>/dev/null && pwd )/install_wifi_adapter.sh"
+  if [[ -f "$WIFI_SCRIPT" ]]; then
+    bash "$WIFI_SCRIPT"
+  else
+    # Piped from curl, so there is no script alongside this one: use the copy
+    # in the checkout. (This step runs after the clone for that reason — it
+    # used to download the script from GitHub, which a private repository
+    # refuses.)
+    bash "$INSTALL_DIR/publish/pi/install_wifi_adapter.sh"
+  fi
+  success "RTL8821AU driver installed."
+else
+  info "TP-Link Archer T2U Plus not detected now — driver will be installed automatically on first boot with the adapter plugged in."
+fi
 
 # ── 5. Python virtual environment & dependencies ──────────────────────────────
 info "Creating Python venv at $VENV_DIR..."

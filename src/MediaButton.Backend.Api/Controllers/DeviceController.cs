@@ -99,6 +99,36 @@ public class DeviceController : ControllerBase
     }
 
     /// <summary>
+    /// Hands an authenticated device a read-only credential for the code
+    /// repository, so the Pis can keep updating themselves while the repo is
+    /// private. The body is git's own credential-helper format, so the
+    /// helper on the Pi (publish/pi/git-credential-backend.sh) can pass it
+    /// straight through without parsing anything.
+    ///
+    /// GitHub:DeployToken must be a token that can do nothing but read this
+    /// one repository: every device in every home receives it. Unset means
+    /// 404, and the device simply carries on with the code it has.
+    /// </summary>
+    [HttpGet("git-credential")]
+    public IActionResult GetGitCredential(string deviceId)
+    {
+        var authedDeviceId = HttpContext.Items["DeviceId"] as string;
+        if (!string.Equals(deviceId, authedDeviceId, StringComparison.OrdinalIgnoreCase))
+        {
+            return Unauthorized("Device mismatch.");
+        }
+
+        var token = _config["GitHub:DeployToken"]?.Trim();
+        if (string.IsNullOrEmpty(token))
+        {
+            return NotFound("No repository credential configured.");
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return Content($"username=x-access-token\npassword={token}\n", "text/plain");
+    }
+
+    /// <summary>
     /// Returns all active residents from Mobizio care planning.
     /// Used by the Pi setup wizard to populate the resident selection list.
     /// </summary>

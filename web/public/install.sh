@@ -147,13 +147,21 @@ else
 fi
 
 # ── 4. Clone or update repo ───────────────────────────────────────────────────
+# The repository is private, so git needs a login. This is the same exchange
+# as publish/pi/git-credential-backend.sh (which cannot be used yet: it is in
+# the repository being cloned) — the backend hands this device a read-only
+# token in return for its device key. git only asks when GitHub demands a
+# login, so it is harmless against a public repository.
+export API_BASE DEVICE_ID DEVICE_KEY
+GIT_LOGIN=(-c 'credential.https://github.com.helper=!f() { test "$1" = get || exit 0; curl -fsS --connect-timeout 5 --max-time 15 -H "X-DEVICE-KEY: $DEVICE_KEY" "$API_BASE/api/device/$DEVICE_ID/git-credential" 2>/dev/null | grep -E "^(username|password)="; }; f')
 if [[ -d "$INSTALL_DIR/.git" ]]; then
   info "Repo already present at $INSTALL_DIR — updating to branch '$BRANCH'..."
-  git -C "$INSTALL_DIR" fetch origin "$BRANCH"
+  git "${GIT_LOGIN[@]}" -C "$INSTALL_DIR" fetch origin "$BRANCH"
   git -C "$INSTALL_DIR" reset --hard "origin/$BRANCH"
 else
   info "Cloning repo to $INSTALL_DIR..."
-  git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$INSTALL_DIR"
+  git "${GIT_LOGIN[@]}" clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$INSTALL_DIR" \
+    || die "Could not clone $REPO_URL. If the repository is private, check that this device is registered in the portal with this key, and that the backend has GitHub:DeployToken set."
 fi
 chown -R "$APP_USER":"$APP_USER" "$INSTALL_DIR"
 success "Repo ready at $INSTALL_DIR."
